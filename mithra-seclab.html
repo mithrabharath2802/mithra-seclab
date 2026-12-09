@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>mithra.seclab</title>
+<meta name="claude:search" content="mithra.seclab is a browser-based cybersecurity practice console. It has a control panel for switching vulnerable and secure modes, a simulated vulnerable lab (SQL injection, XSS, IDOR, file upload, SSRF, JWT), learning pages, a WAF simulator with off, detection and blocking modes, small tools (JWT decoder, hash identifier, header checker) and an event log. Everything is a safe simulation. Similar in spirit to DVWA or Juice Shop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#14213d;--mute:#5a6b82;--line:#cfd8e3;--acc:#0b7a7d;--accink:#fff;--bad:#b3261e;--ok:#1b7a3d;--warn:#9a6700;--code:#e6ecf3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1626;--panel:#16213a;--ink:#e6edf7;--mute:#98a8c0;--line:#2a3a58;--acc:#3cc4c7;--accink:#06222a;--bad:#ff7b72;--ok:#56d364;--warn:#e3b341;--code:#0b1220}}
+:root[data-theme="dark"]{--bg:#0e1626;--panel:#16213a;--ink:#e6edf7;--mute:#98a8c0;--line:#2a3a58;--acc:#3cc4c7;--accink:#06222a;--bad:#ff7b72;--ok:#56d364;--warn:#e3b341;--code:#0b1220}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 "IBM Plex Sans",system-ui,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:-.01em}
+h2{font-size:17px;margin:0 0 6px}
+p{margin:0 0 10px;color:var(--mute);max-width:70ch}
+.banner{border:1px solid var(--warn);color:var(--warn);padding:8px 12px;border-radius:6px;margin:12px 0;font-size:13px}
+.status{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px;font:500 13px "IBM Plex Mono",monospace}
+.chip{border:1px solid var(--line);background:var(--panel);padding:3px 10px;border-radius:999px}
+nav{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:18px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mute);padding:10px 14px;font-weight:500;font-size:15px;font-family:inherit;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+section{display:none}section.on{display:block}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0}
+.blk{padding:14px 18px 16px 0;margin-bottom:8px;border-top:1px solid var(--line)}
+label{display:block;font-weight:500;margin:8px 0 3px;font-size:14px}
+input[type=text],input[type=number],select,textarea{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font:14px "IBM Plex Mono",monospace}
+textarea{min-height:90px;resize:vertical}
+.tg{display:flex;align-items:center;gap:8px;margin:6px 0;font-weight:400}
+.tg input{width:18px;height:18px;accent-color:var(--acc)}
+button.go{background:var(--acc);color:var(--accink);border:0;border-radius:6px;padding:8px 14px;margin-top:10px;font:600 14px "IBM Plex Sans",sans-serif;cursor:pointer}
+button.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+pre{background:var(--code);border-radius:6px;padding:10px;margin:10px 0 0;font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;word-break:break-word;min-height:20px}
+pre.bad{border-left:4px solid var(--bad)}pre.ok{border-left:4px solid var(--ok)}pre.warn{border-left:4px solid var(--warn)}
+.tbl{overflow-x:auto}table{border-collapse:collapse;width:100%;font:13px "IBM Plex Mono",monospace}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.fix{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media print{nav,button{display:none}section{display:block!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>mithra.seclab</h1>
+<p>One place to practise attacks, test defences and use small security tools. Change any setting and the whole lab follows.</p>
+<div class="banner">Simulation only. Nothing here is a real vulnerability and no network requests are made. Use it locally to learn.</div>
+<div class="status" id="status"></div>
+<nav role="tablist" id="tabs">
+<button role="tab" data-t="control" aria-selected="true">Control</button>
+<button role="tab" data-t="lab" aria-selected="false">Lab</button>
+<button role="tab" data-t="waf" aria-selected="false">WAF</button>
+<button role="tab" data-t="tools" aria-selected="false">Tools</button>
+<button role="tab" data-t="learn" aria-selected="false">Learn</button>
+<button role="tab" data-t="logs" aria-selected="false">Logs</button>
+</nav>
+
+<section id="control" class="on">
+<div class="row">
+<div class="blk"><h2>Lab mode</h2><p>Vulnerable shows the flaws. Secure applies the fixes.</p>
+<select id="c-mode" aria-label="Lab mode"><option value="vulnerable">Vulnerable</option><option value="secure">Secure</option></select></div>
+<div class="blk"><h2>WAF mode</h2><p>Detection logs attacks. Blocking stops them.</p>
+<select id="c-waf" aria-label="WAF mode"><option value="off">Off</option><option value="detection">Detection only</option><option value="blocking">Blocking</option></select></div>
+<div class="blk"><h2>Rate limit</h2><p>Requests allowed per minute.</p>
+<input type="number" id="c-rate" min="1" max="600" aria-label="Requests per minute"></div>
+</div>
+<div class="blk"><h2>Vulnerability modules</h2><p>Turn off any flaw you do not want to practise.</p>
+<label class="tg"><input type="checkbox" id="m-sqli"> SQL injection (login)</label>
+<label class="tg"><input type="checkbox" id="m-xss"> Stored XSS (comments)</label>
+<label class="tg"><input type="checkbox" id="m-idor"> IDOR (profiles)</label>
+<label class="tg"><input type="checkbox" id="m-upload"> Unrestricted upload</label>
+<label class="tg"><input type="checkbox" id="m-ssrf"> SSRF (URL fetcher)</label>
+<label class="tg"><input type="checkbox" id="m-jwt"> JWT misconfiguration</label></div>
+<div class="blk"><h2>Config file</h2><p>Copy this JSON to back up your setup. Paste a saved one and apply it.</p>
+<textarea id="c-json" aria-label="Config JSON"></textarea>
+<button class="go" id="c-apply">Apply config</button> <button class="go ghost" id="c-reset">Reset to defaults</button>
+<pre id="c-msg" hidden></pre></div>
+</section>
+
+<section id="lab">
+<div class="row">
+<div class="blk"><h2>Login (SQL injection)</h2>
+<p>Real login is admin / lab-pass. Try breaking the query.</p>
+<label for="lu">Username</label><input type="text" id="lu" value="admin">
+<label for="lp">Password</label><input type="text" id="lp">
+<button class="go" id="b-login">Sign in</button><pre id="r-login"></pre>
+<p class="fix">Fix: bind parameters instead of joining strings.</p></div>
+<div class="blk"><h2>Comments (stored XSS)</h2>
+<p>Post a comment and see how it is rendered.</p>
+<label for="lc">Comment</label><input type="text" id="lc" value="Nice product">
+<button class="go" id="b-xss">Post comment</button><pre id="r-xss"></pre>
+<p class="fix">Fix: encode output for the HTML context.</p></div>
+<div class="blk"><h2>Profiles (IDOR)</h2>
+<p>You are signed in as user 1 (Alice). Request any profile by number.</p>
+<label for="li">Profile id (1 to 5)</label><input type="number" id="li" value="1" min="1" max="5">
+<button class="go" id="b-idor">Load profile</button><pre id="r-idor"></pre>
+<p class="fix">Fix: check the object belongs to the signed-in user.</p></div>
+<div class="blk"><h2>Product search (SQL injection)</h2><p>Search the catalogue: Laptop, Phone, Headphones, Keyboard, Monitor.</p>
+<label for="lq">Search</label><input type="text" id="lq" value="Phone">
+<button class="go" id="b-search">Search</button><pre id="r-search"></pre>
+<p class="fix">Fix: parameterised queries.</p></div>
+<div class="blk"><h2>File upload (unrestricted upload)</h2><p>Pick any file. Nothing leaves your browser; only the name and size are checked.</p>
+<label for="lf">File</label><input type="file" id="lf">
+<button class="go" id="b-up">Upload</button><pre id="r-up"></pre>
+<p class="fix">Fix: allowlist types, cap size, rename files.</p></div>
+<div class="blk"><h2>URL fetcher (SSRF)</h2><p>Only localhost and lab hosts are reachable, in every mode.</p>
+<label for="lurl">URL</label><input type="text" id="lurl" value="http://internal-service/metadata">
+<button class="go" id="b-ssrf">Fetch</button><pre id="r-ssrf"></pre>
+<p class="fix">Fix: block internal addresses, use an allowlist.</p></div>
+<div class="blk"><h2>JWT API</h2><p>Get a user token, then call the admin API. Edit the token to try to become admin.</p>
+<button class="go" id="b-jget">Get user token</button>
+<label for="jw">Token</label><textarea id="jw"></textarea>
+<button class="go" id="b-jcall">Call /api/admin</button><pre id="r-jwtapi"></pre>
+<p class="fix">Fix: pin HS256, use a strong secret, require exp.</p></div>
+</div>
+</section>
+
+<section id="waf">
+<div class="blk"><h2>WAF tester</h2>
+<p>Send a raw request value through the WAF and rate limiter using the current settings.</p>
+<label for="wi">Request value</label><input type="text" id="wi" value="id=1' OR '1'='1">
+<button class="go" id="b-waf">Send through WAF</button> <button class="go ghost" id="b-flood">Send 10 quickly</button>
+<pre id="r-waf"></pre></div>
+<div class="blk"><h2>Active rules</h2><pre>SQL injection: quote + OR/AND, UNION SELECT, comment markers
+XSS: script tags, onerror handlers, javascript: URLs
+Path traversal: ../ sequences</pre></div>
+</section>
+
+<section id="tools">
+<div class="row">
+<div class="blk"><h2>JWT decoder</h2>
+<label for="jt">Token</label><textarea id="jt" placeholder="eyJhbGciOi..."></textarea>
+<button class="go" id="b-jwt">Decode</button><pre id="r-jwt"></pre></div>
+<div class="blk"><h2>Hash identifier</h2>
+<label for="hh">Hash</label><input type="text" id="hh">
+<button class="go" id="b-hash">Identify</button><pre id="r-hash"></pre></div>
+<div class="blk"><h2>Header checker</h2>
+<label for="hd">Paste response headers</label><textarea id="hd" placeholder="Content-Security-Policy: ..."></textarea>
+<button class="go" id="b-hdr">Check</button><pre id="r-hdr"></pre></div>
+</div>
+</section>
+
+<section id="learn">
+<div class="blk"><h2>Learning pages</h2><p>Each flaw: what it is, where it lives, an exploit idea and the fix. Open one to read it.</p><div id="lp-list"></div></div>
+</section>
+
+<section id="logs">
+<div class="blk"><h2>Event log</h2><p>Every request that passes the WAF is recorded here for this session.</p>
+<button class="go ghost" id="b-clear">Clear log</button>
+<div class="tbl"><table><thead><tr><th>Time</th><th>Module</th><th>Input</th><th>Result</th></tr></thead><tbody id="lg"></tbody></table></div></div>
+</section>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const KEY='seclab-cfg';
+const def={mode:'vulnerable',waf:'detection',rate:30,mods:{sqli:true,xss:true,idor:true,upload:true,ssrf:true,jwt:true}};
+function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);return {...def,...o,mods:{...def.mods,...(o.mods||{})}}}}catch(e){}return JSON.parse(JSON.stringify(def))}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}}
+let cfg=load(),logs=[],hits=[];
+
+function out(id,text,cls){const e=$(id);e.textContent=text;e.className=cls||''}
+function status(){$('status').innerHTML='';[['mode',cfg.mode],['waf',cfg.waf],['limit',cfg.rate+'/min']].forEach(([k,v])=>{const s=document.createElement('span');s.className='chip';s.textContent=k+': '+v;$('status').appendChild(s)})}
+function draw(){$('c-mode').value=cfg.mode;$('c-waf').value=cfg.waf;$('c-rate').value=cfg.rate;
+for(const k in cfg.mods)$('m-'+k).checked=cfg.mods[k];$('c-json').value=JSON.stringify(cfg,null,2);status()}
+function upd(){cfg.mode=$('c-mode').value;cfg.waf=$('c-waf').value;cfg.rate=Math.max(1,+$('c-rate').value||30);
+for(const k in cfg.mods)cfg.mods[k]=$('m-'+k).checked;save();draw()}
+['c-mode','c-waf','c-rate','m-sqli','m-xss','m-idor','m-upload','m-ssrf','m-jwt'].forEach(i=>$(i).addEventListener('change',upd));
+$('c-apply').onclick=()=>{try{const o=JSON.parse($('c-json').value);cfg={...def,...o,mods:{...def.mods,...(o.mods||{})}};save();draw();out('c-msg','Config applied.','ok')}catch(e){out('c-msg','That JSON is not valid. Fix the syntax and apply again.','bad')}$('c-msg').hidden=false};
+$('c-reset').onclick=()=>{cfg=JSON.parse(JSON.stringify(def));save();draw();out('c-msg','Defaults restored.','ok');$('c-msg').hidden=false};
+
+const rules=[['SQL injection',/('|%27)\s*(or|and)\s|union\s+select|--\s|;\s*drop\s/i],['XSS',/<\s*script|onerror\s*=|javascript:/i],['Path traversal',/\.\.\//]];
+function log(m,i,r){logs.unshift([new Date().toLocaleTimeString(),m,i,r]);if(logs.length>200)logs.pop()}
+function gate(mod,input){
+const now=Date.now();hits=hits.filter(t=>now-t<60000);hits.push(now);
+if(hits.length>cfg.rate){log(mod,input,'rate-limited');return{ok:false,msg:'429 Too many requests. Wait a minute or raise the limit in Control.'}}
+if(cfg.waf!=='off'){const r=rules.find(x=>x[1].test(input));
+if(r){if(cfg.waf==='blocking'){log(mod,input,'blocked: '+r[0]);return{ok:false,msg:'403 Blocked by WAF ('+r[0]+')'}}
+log(mod,input,'detected: '+r[0]);return{ok:true,note:'WAF detected '+r[0]+' but is not blocking.'}}}
+log(mod,input,'allowed');return{ok:true}}
+
+$('b-login').onclick=()=>{const u=$('lu').value,p=$('lp').value,g=gate('login',u+' '+p);
+if(!g.ok)return out('r-login',g.msg,'bad');
+const v=cfg.mode==='vulnerable'&&cfg.mods.sqli;
+const q=v?"SELECT * FROM users WHERE name='"+u+"' AND pass='"+p+"'":'SELECT * FROM users WHERE name = ? AND pass = ?   -- values bound as data';
+let res,cls;
+if(v&&/'\s*or\s+.+=|'\s*--|--\s*$/i.test(u+p)){res='Signed in as admin without the password (simulated bypass).';cls='bad'}
+else if(u==='admin'&&p==='lab-pass'){res='Signed in as admin.';cls='ok'}
+else{res='Invalid username or password.';cls='warn'}
+out('r-login','Query: '+q+'\n\n'+res+(g.note?'\n'+g.note:''),cls)};
+
+$('b-xss').onclick=()=>{const t=$('lc').value,g=gate('comment',t);if(!g.ok)return out('r-xss',g.msg,'bad');
+const v=cfg.mode==='vulnerable'&&cfg.mods.xss,m=/<[^>]+>|javascript:/i.test(t);
+let s;
+if(v&&m)s='Stored as raw HTML. A real browser would run this for every visitor:\n'+t+'\n(Shown as text here so nothing executes.)';
+else if(m)s='Output-encoded before display, so it appears as plain text:\n'+t;
+else s='Comment saved: '+t;
+out('r-xss',s+(g.note?'\n'+g.note:''),v&&m?'bad':'ok')};
+
+const users=[['Alice','alice@lab.test','Member'],['Bob','bob@lab.test','Member'],['Carol','carol@lab.test','Editor'],['Dan','dan@lab.test','Member'],['Admin','admin@lab.test','Administrator']];
+$('b-idor').onclick=()=>{const id=+$('li').value,g=gate('profile','id='+id);if(!g.ok)return out('r-idor',g.msg,'bad');
+const u=users[id-1];if(!u)return out('r-idor','404 No profile with that id.','warn');
+const v=cfg.mode==='vulnerable'&&cfg.mods.idor;
+if(!v&&id!==1)return out('r-idor','403 Access denied. This profile belongs to another user.','ok');
+out('r-idor','Name: '+u[0]+'\nEmail: '+u[1]+'\nRole: '+u[2]+(id!==1?'\n\nYou read another user\u2019s data. That is the IDOR flaw.':''),id!==1?'bad':'ok')};
+
+$('b-waf').onclick=()=>{const v=$('wi').value,g=gate('waf-test',v);out('r-waf',g.ok?'200 Passed to the app.'+(g.note?'\n'+g.note:''):g.msg,g.ok?(g.note?'warn':'ok'):'bad')};
+$('b-flood').onclick=()=>{let ok=0,no=0;for(let i=0;i<10;i++){gate('waf-test',$('wi').value).ok?ok++:no++}out('r-waf','10 requests sent: '+ok+' passed, '+no+' stopped.',no?'warn':'ok')};
+
+function b64(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return decodeURIComponent(Array.from(atob(s),c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join(''))}
+$('b-jwt').onclick=()=>{try{const p=$('jt').value.trim().split('.');if(p.length<2)throw 0;
+const h=JSON.parse(b64(p[0])),b=JSON.parse(b64(p[1])),f=[];
+if(String(h.alg).toLowerCase()==='none')f.push('Algorithm is none: the token is unsigned.');
+if(!b.exp)f.push('No exp claim: the token never expires.');else if(b.exp*1000<Date.now())f.push('Token expired on '+new Date(b.exp*1000).toLocaleString()+'.');
+if(p.length<3||!p[2])f.push('Signature part is missing.');
+out('r-jwt','Header:\n'+JSON.stringify(h,null,2)+'\n\nPayload:\n'+JSON.stringify(b,null,2)+'\n\nFindings:\n'+(f.join('\n')||'None from structure alone. Signature is not verified here.'),f.length?'warn':'ok')}
+catch(e){out('r-jwt','That does not look like a JWT. Paste the three dot-separated parts.','bad')}};
+
+$('b-hash').onclick=()=>{const h=$('hh').value.trim(),hex=/^[a-f0-9]+$/i.test(h),L=h.length,t={32:'MD5 or NTLM',40:'SHA-1',56:'SHA-224',64:'SHA-256',96:'SHA-384',128:'SHA-512'};let r;
+if(/^\$2[aby]\$/.test(h))r='bcrypt';else if(h.startsWith('$argon2'))r='Argon2';else if(h.startsWith('$6$'))r='SHA-512 crypt';else if(h.startsWith('$1$'))r='MD5 crypt';
+else if(hex&&t[L])r=t[L]+' ('+L+' hex characters)';else r=null;
+out('r-hash',r?'Likely: '+r:'No match. Check for stray spaces or an unusual format.',r?'ok':'warn')};
+
+$('b-hdr').onclick=()=>{const m={};$('hd').value.split('\n').forEach(l=>{const i=l.indexOf(':');if(i>0)m[l.slice(0,i).trim().toLowerCase()]=l.slice(i+1).trim()});
+const need=[['content-security-policy','Content-Security-Policy'],['strict-transport-security','Strict-Transport-Security'],['x-frame-options','X-Frame-Options'],['x-content-type-options','X-Content-Type-Options'],['referrer-policy','Referrer-Policy'],['permissions-policy','Permissions-Policy']];
+if(!Object.keys(m).length)return out('r-hdr','Paste some headers first, one per line as Name: value.','warn');
+const miss=need.filter(n=>!m[n[0]]);
+out('r-hdr',need.map(n=>(m[n[0]]?'present  ':'missing  ')+n[1]).join('\n')+(m['server']?'\n\nServer header reveals: '+m['server']:''),miss.length?'warn':'ok')};
+
+
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>{
+document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+if(b.dataset.t==='logs')renderLogs()});
+function renderLogs(){const b=$('lg');b.innerHTML='';if(!logs.length){const r=b.insertRow(),c=r.insertCell();c.colSpan=4;c.textContent='No events yet. Use the Lab or WAF tabs to generate some.';return}
+logs.forEach(l=>{const r=b.insertRow();l.forEach(v=>{r.insertCell().textContent=v})})}
+$('b-clear').onclick=()=>{logs=[];renderLogs()};
+
+const prods=['Laptop','Phone','Headphones','Keyboard','Monitor'];
+$('b-search').onclick=()=>{const q=$('lq').value,g=gate('search',q);if(!g.ok)return out('r-search',g.msg,'bad');
+const v=cfg.mode==='vulnerable'&&cfg.mods.sqli;
+const sql=v?"SELECT * FROM products WHERE name LIKE '%"+q+"%'":'SELECT * FROM products WHERE name LIKE ?   -- value: %'+q+'%';
+if(v&&/'\s*(or|and)\s+.+=|union\s+select/i.test(q))return out('r-search','Query: '+sql+'\n\nThe query logic changed. Leaked rows (fake data):\nadmin | 5f4dcc3b5aa765d61d8327deb882cf99\nalice | 482c811da5d5b4bc6d497ffa98491e38'+(g.note?'\n'+g.note:''),'bad');
+const r=prods.filter(p=>p.toLowerCase().includes(q.toLowerCase()));
+out('r-search','Query: '+sql+'\n\n'+(r.length?r.join('\n'):'No products found.'),'ok')};
+
+$('b-up').onclick=()=>{const f=$('lf').files[0];if(!f)return out('r-up','Choose a file first.','warn');
+const g=gate('upload',f.name);if(!g.ok)return out('r-up',g.msg,'bad');
+const ext=(f.name.split('.').pop()||'').toLowerCase();
+if(cfg.mode==='vulnerable'&&cfg.mods.upload){const risky=/\.(php|html?|js|exe|sh)(\.|$)/i.test(f.name);return out('r-up','Saved as uploads/'+f.name+' with no checks.'+(risky?'\nThis type could run on a real server. That is the flaw.':''),risky?'bad':'ok')}
+if(!['png','jpg','jpeg','pdf'].includes(ext))return out('r-up','Rejected: only png, jpg and pdf are allowed.','ok');
+if(f.size>2*1024*1024)return out('r-up','Rejected: the file is larger than 2 MB.','ok');
+out('r-up','Accepted and saved as uploads/'+crypto.randomUUID()+'.'+ext+' (original name discarded).','ok')};
+
+$('b-ssrf').onclick=()=>{const u=$('lurl').value.trim(),g=gate('fetch',u);if(!g.ok)return out('r-ssrf',g.msg,'bad');
+let h;try{h=new URL(u).hostname}catch(e){return out('r-ssrf','That is not a valid URL.','warn')}
+if(!['internal-service','localhost','127.0.0.1'].includes(h))return out('r-ssrf','Refused: this lab only reaches localhost and its own containers.','warn');
+if(cfg.mode==='vulnerable'&&cfg.mods.ssrf)return out('r-ssrf','200 from '+h+'\n{"role":"internal-admin","api_key":"FAKE-LAB-KEY-123"}\n\nThe public page fetched a private service for you. That is SSRF.','bad');
+out('r-ssrf','Blocked: internal addresses are not allowed from this feature.','ok')};
+
+const WEAK='secret',STRONG='k9#Lm2$vQ7!xR4pZ-lab-only';
+const enc=o=>btoa(JSON.stringify(o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function hmac(key,data){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(key),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+const s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(data));
+return btoa(String.fromCharCode(...new Uint8Array(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+const jv=()=>cfg.mode==='vulnerable'&&cfg.mods.jwt;
+$('b-jget').onclick=async()=>{try{const h=enc({alg:'HS256',typ:'JWT'}),b=enc({sub:'alice',role:'user',exp:Math.floor(Date.now()/1000)+3600});
+$('jw').value=h+'.'+b+'.'+await hmac(jv()?WEAK:STRONG,h+'.'+b);out('r-jwtapi','User token issued (role: user). Edit it, then call the admin API.','ok')}catch(e){out('r-jwtapi','Could not sign the token in this browser.','bad')}};
+$('b-jcall').onclick=async()=>{const t=$('jw').value.trim(),g=gate('jwt-api',t.slice(0,40));if(!g.ok)return out('r-jwtapi',g.msg,'bad');
+try{const p=t.split('.'),h=JSON.parse(b64(p[0])),b=JSON.parse(b64(p[1]));let ok=false,why='';
+if(jv()&&String(h.alg).toLowerCase()==='none'){ok=true;why='Unsigned token accepted (alg none).'}
+else if(h.alg==='HS256'&&p[2]===await hmac(jv()?WEAK:STRONG,p[0]+'.'+p[1])){ok=true;why='Signature valid.'+(jv()?' (Secret is weak: "secret".)':'')}
+else why=cfg.mode==='secure'||!cfg.mods.jwt?'Rejected: only HS256 with a valid signature is accepted.':'Signature check failed.';
+if(ok&&!jv()&&(!b.exp||b.exp*1000<Date.now())){ok=false;why='Rejected: expiry is required and must be in the future.'}
+if(!ok)return out('r-jwtapi','401 '+why,'ok');
+if(b.role!=='admin')return out('r-jwtapi','403 '+why+'\nThis endpoint needs role admin. You are: '+b.role+'.','warn');
+out('r-jwtapi','200 '+why+'\nAdmin data: users=5, flag=FAKE-LAB-FLAG','bad')}catch(e){out('r-jwtapi','400 That is not a valid token. Use Get user token first.','warn')}};
+
+const learn=[
+['SQL injection (product search)','Untrusted input is joined into a database query, so input can change the query.','Product search query builder','Add a quote and a true condition, such as \' OR \'1\'=\'1, and watch the results change.','Use parameterised queries and least-privilege database accounts.'],
+['Stored XSS (comments)','Saved input is shown to other visitors as raw HTML.','Comment display','Post a comment containing an HTML tag and see it treated as code, not text.','Encode output for its context and add a Content-Security-Policy.'],
+['IDOR (profiles)','The app trusts an id from the request without checking ownership.','Profile lookup','Change the profile id to another number.','Check that the object belongs to the signed-in user on every request.'],
+['Weak authentication (login)','Weak passwords, no lockout and revealing error messages help attackers.','Login form','Notice how a wrong user or wrong password can be told apart, and how many guesses are allowed.','Hash passwords, lock out repeated failures, return one generic error, add MFA.'],
+['Unrestricted upload','The server accepts any file type, name and size.','File upload','Upload a file with a risky extension such as .html or a double extension.','Allowlist types, check content, cap size, rename and store outside the web root.'],
+['SSRF (URL fetcher)','The server fetches a URL chosen by the user, including private services.','URL fetcher','Point the fetcher at the internal service instead of a public site.','Allowlist destinations, block private ranges, and do not return raw responses.'],
+['JWT misconfiguration','Weak secrets or accepting unsigned tokens let users forge identities.','JWT API','Change the algorithm or the role claim, or guess a weak secret.','Pin the algorithm, use a long random secret, require and check expiry.']];
+learn.forEach(l=>{const d=document.createElement('details');d.className='blk';const s=document.createElement('summary');s.textContent=l[0];s.style.cursor='pointer';s.style.fontWeight='600';d.appendChild(s);
+[['What it is',l[1]],['Where it lives',l[2]],['Exploit idea',l[3]],['The fix',l[4]]].forEach(([k,v])=>{const p=document.createElement('p');const b=document.createElement('strong');b.textContent=k+': ';p.appendChild(b);p.appendChild(document.createTextNode(v));d.appendChild(p)});$('lp-list').appendChild(d)});
+draw();
+</script>
+</body>
+</html>
